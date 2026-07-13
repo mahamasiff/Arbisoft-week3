@@ -26,3 +26,10 @@ One thing worth flagging: google-generativeai is still a listed dependency but n
 **outcome:**
 all issues were resolved. 
 
+### prompt 3
+
+**prompt** : 
+Run the existing RAG pipeline (main.py + pipeline.py) against live queries to find real cases where the LLM hallucinates, not hypothetical ones. 
+
+**outcome**:
+Confirmed the pipeline's pydantic validation only catches structural breaks. it's blind to factually fabricated content that happens to be well-typed.

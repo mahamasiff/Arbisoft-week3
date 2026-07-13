@@ -1,20 +1,19 @@
-import os 
+import os
 import sys
 import ollama
 import chromadb
 import fitz
-from pydantic import BaseModel
+from pydantic import ValidationError
 from dotenv import load_dotenv
 from google import genai
+
+import pipeline
+from pipeline import RAGResponse
 
 load_dotenv()
 
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 gemini_client = genai.Client()
-
-class RAGResponse(BaseModel):
-    answer: str
-    source_context_used: str
 
 def extract_text_from_pdf(pdf_path):
     doc = fitz.open(pdf_path)
@@ -75,7 +74,16 @@ def ask_question_json(query, collection, embedding_model):
         format=RAGResponse.model_json_schema(),
     )
 
-    return llm_response['message']['content']
+    raw_json = llm_response['message']['content']
+
+    try:
+        validated = pipeline.parse_and_validate(raw_json)
+    except ValidationError as e:
+        print(f"LLM output failed schema validation, not saving.\nRaw output: {raw_json}\nError: {e}")
+        return None
+
+    pipeline.save_response(query, embedding_model, validated)
+    return validated
 
 
 if __name__ == "__main__":
